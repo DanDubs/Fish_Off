@@ -125,9 +125,9 @@ void StartScreen::draw(sf::RenderTarget& target, const sf::Font* font) const {
 // The list of places. The last one is the shop (true). 
 MapScreen::MapScreen() {
     locations_ = {
-        { "Old Quarry", sf::Vector2f(170.f, 190.f) },
+        { "Old Quarry", sf::Vector2f(170.f, 190.f), false, sf::Vector2f(450.f, 255.f), sf::Vector2f(280.f, 140.f), sf::Color(120, 125, 110) },
         { "Willow Creek", sf::Vector2f(410.f, 250.f) },
-        { "Rocky Cove", sf::Vector2f(700.f, 180.f) },
+        { "Rocky Cove", sf::Vector2f(700.f, 180.f), false, sf::Vector2f(450.f, 255.f), sf::Vector2f(360.f, 120.f), sf::Color(190,175,120) },
         { "Lily Pond", sf::Vector2f(230.f, 440.f) },
         { "Misty Lake", sf::Vector2f(640.f, 420.f) },
         { "Tackle Shop", sf::Vector2f(440.f, 525.f), true },

@@ -55,7 +55,12 @@ void Game::loadFont() {
 // Start fishing: new pond, reset both fishermen, switch to the Fishing screen.
 void Game::enterFishing(int locationIndex) {
     location_ = locationIndex;
-    pond_ = Pond(kPondCentre, kPondRadii); // fresh pond each visit
+
+    const MapLocation& loc = map_.location(locationIndex); //the location's settings
+    pond_ = Pond(loc.pondCentre, loc.pondRadii); // pond with this location's shape
+    grass_ = loc.grass; // this locations background colour
+
+
     rod_.reset();
     rival_.reset();
     shownCatches_ = -1; // forces the window title to refresh
@@ -276,7 +281,7 @@ void Game::drawHud() {
 
 // Draw the current screen. Order inside each screen matters: later things draw on top.
 void Game::render() {
-    window_.clear(sf::Color(96, 150, 80)); // fill with grass green
+    window_.clear(screen_ == Screen::Fishing ? grass_ : sf::Color(96, 150, 80));
     const sf::Font* font = hasFont_ ? &font_ : nullptr; // nullptr = "no font" (the draw code checks for this)
 
     switch (screen_) {

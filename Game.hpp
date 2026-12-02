@@ -41,6 +41,7 @@ private:
     Player player_; // coins + upgrades, shared with the rod and the shop
     Screen screen_ = Screen::Start; // we begin on the title page
     int location_ = 0; // which map location we are fishing at
+    sf::Color grass_ = sf::Color(96, 150, 80);
     sf::Vector2f mouse_;
     sf::Font font_;
     bool hasFont_ = false; // false if no font file was found

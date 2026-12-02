@@ -19,6 +19,11 @@ struct MapLocation {
     std::string name;
     sf::Vector2f pos;
     bool isShop = false;
+
+    //pond settings for this location (shop ignored)
+    sf::Vector2f pondCentre = sf::Vector2f(450.f, 255.f);
+    sf::Vector2f pondRadii = sf::Vector2f(340.f, 185.f); //half width, half height
+    sf::Color grass = sf::Color(96, 150, 80); //Background colour
 };
 
 // The map page. Every fishing spot currently leads to the same pond; one location is the shop.
