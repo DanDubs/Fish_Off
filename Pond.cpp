@@ -179,8 +179,7 @@ void Pond::draw(sf::RenderTarget& target) const {
     deep.setFillColor(sf::Color(40, 110, 160));
     target.draw(deep);
 
-    // 24 faint white dashes scattered over the water. (i * 37) % 100 and (i * 53) % 100 are just
-    // a quick way to get 24 different-looking numbers from 0 to 99 that never change.
+    // 24 faint white dashes scattered over the water.
     for (int i = 0; i < 24; ++i) {
         const float fx = (static_cast<float>((i * 37) % 100) - 50.f) / 50.f; // -1 .. +1
         const float fy = (static_cast<float>((i * 53) % 100) - 50.f) / 50.f; // -1 .. +1
@@ -285,7 +284,7 @@ void Pond::drawOverlay(sf::RenderTarget& target) const {
     if (theme_ == PondTheme::Blossoms) drawCherryTree(target);
 }
 
-// Soft grey-white patches that slowly drift. Low alpha so fish ripples stay visible.
+// Soft grey-white patches that slowly drift.
 void Pond::drawFog(sf::RenderTarget& target) const {
     sf::ConvexShape haze = util::makeEllipse(centre_, radii_ * 1.1f, 48);
     haze.setFillColor(sf::Color(225, 232, 238, 45));
@@ -303,7 +302,7 @@ void Pond::drawFog(sf::RenderTarget& target) const {
 
 // A leaning trunk on the right bank with a pink canopy hanging over the water, plus falling petals.
 void Pond::drawCherryTree(sf::RenderTarget& target) const {
-    // Trunk: a curve from the bank (850,260) up and over the water to (740,60)
+    // Trunk: a curve from the bank leanig over the water
     const sf::Vector2f p0(850.f, 260.f), p1(830.f, 140.f), p2(740.f, 60.f);
     sf::Vector2f prev = p0;
     for (int i = 1; i <= 12; ++i) {
@@ -313,7 +312,7 @@ void Pond::drawCherryTree(sf::RenderTarget& target) const {
         prev = q;
     }
 
-    // Canopy: overlapping translucent blobs (x, y, radius)
+    // Canopy: overlapping translucent blobs
     const float c[][3] = { { 720,60,70 },{ 640,50,60 },{ 780,100,55 },{ 690,115,50 },{ 570,45,45 },{ 820,150,40 } };
     for (const auto& b : c) {
         sf::CircleShape blob(b[2]);

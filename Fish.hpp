@@ -42,17 +42,17 @@ inline Fish randomFish(std::mt19937& rng, float baitLevel = 0.f) {
     else if (roll < 0.65f) tier = 1; // Perch (25%)
     else if (roll < 0.82f) tier = 2; // Bream (17%)
     else if (roll < 0.92f) tier = 3; // Trout (10%)
-    else if (roll < 0.97f) tier = 4;  // Pike (5%)
+    else if (roll < 0.97f) tier = 4; // Pike (5%)
     else tier = 5; // Giant Carp (3%)
 
     // Every stat is just the tier times a number.
     Fish f;
     f.name = species[tier].name;
     f.colour = species[tier].colour;
-    f.size = 15.f + tier * 15.f;      // 15, 30, 45, 60, 75, 90 cm
-    f.weight = f.size * 0.02f;        // 0.3 kg ... 1.8 kg
-    f.value = 5 + tier * 10;          // 5, 15, 25, 35, 45, 55 coins
-    f.difficulty = tier / 5.f;        // 0.0 (easy) ... 1.0 (hard)
+    f.size = 15.f + tier * 15.f; // 15, 30, 45, 60, 75, 90 cm
+    f.weight = f.size * 0.02f; // 0.3 kg ... 1.8 kg
+    f.value = 5 + tier * 10; // 5, 15, 25, 35, 45, 55 coins
+    f.difficulty = tier / 5.f; // 0.0 (easy) ... 1.0 (hard)
     return f;
 }
 

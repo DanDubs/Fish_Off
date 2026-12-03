@@ -88,7 +88,7 @@ void StartScreen::draw(sf::RenderTarget& target, const sf::Font* font) const {
     drawText(target, font, "Fish Off", 450.f, 100.f, 76);
     drawText(target, font, "A competitive fishing game", 450.f, 200.f, 24);
 
-    // Play button (change pulse to 1.05f if you want it a little bigger)
+    // Play button
     const float pulse = 1.f;
     const float bw = kPlayButton.width * pulse;
     const float bh = kPlayButton.height * pulse;
@@ -126,7 +126,7 @@ MapScreen::MapScreen() {
         { "Old Quarry", sf::Vector2f(170.f, 190.f), false, sf::Vector2f(450.f, 255.f), sf::Vector2f(280.f, 140.f),
           sf::Color(120, 125, 110), PondTheme::None },
 
-          // Willow Creek becomes the cherry blossom pond
+          // The cherry blossom pond: blossom and tree
           { "Cherry Blossom Pond", sf::Vector2f(410.f, 250.f), false, sf::Vector2f(450.f, 255.f), sf::Vector2f(340.f, 185.f),
             sf::Color(140, 170, 105), PondTheme::Blossoms },
 
@@ -134,7 +134,7 @@ MapScreen::MapScreen() {
             { "Rocky Cove", sf::Vector2f(700.f, 180.f), false, sf::Vector2f(450.f, 255.f), sf::Vector2f(360.f, 120.f),
               sf::Color(190,175,120), PondTheme::Rocks },
 
-              // Lily Pond: unchanged (default theme is Lilies)
+              // Lily Pond:
               { "Lily Pond", sf::Vector2f(230.f, 440.f) },
 
               // Misty Lake: sticks + fog, with a greyer bank
@@ -188,8 +188,7 @@ void MapScreen::draw(sf::RenderTarget& target, const sf::Font* font) const {
         target.draw(lake);
     }
 
-    // Scattered trees. The positions come from a fixed formula (so they never move),
-    // and we skip any that fall outside the land or too close to a location.
+    // Scattered trees.
     for (int i = 0; i < 46; ++i) {
         const sf::Vector2f p(90.f + static_cast<float>((i * 137) % 720),
             115.f + static_cast<float>((i * 211) % 470));

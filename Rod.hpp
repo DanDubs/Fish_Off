@@ -116,7 +116,7 @@ private:
     std::size_t nextMark_ = 0; // index of the next run we haven't done yet
     Fish fish_;
 
-    Player* player_ = nullptr; // pointer to the shared Player (nullptr until setPlayer)
+    Player* player_ = nullptr; // pointer to the shared Player
     bool beerActive_ = false; // lasts until the current / next catch is decided
     bool cigActive_ = false;
     float splashTimer_ = 0.f; // countdown to the next small splash ripple

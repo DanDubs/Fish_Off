@@ -47,7 +47,7 @@ sf::Vector2f Rod::rodPoint(float t) const {
     return base_ + dir_ * (length_ * t) + perp * (bend_ * t * t);
 }
 
-// Where to DRAW the bobber: its real position, pushed 4px down while a fish is pulling it under.
+// Where to draw the bobber: its real position, pushed 4px down while a fish is pulling it under.
 sf::Vector2f Rod::bobberDrawPos() const {
     if (state_ == State::Spinning || state_ == State::Fighting) {
         return bobber_ + sf::Vector2f(0.f, 4.f);
@@ -127,7 +127,7 @@ void Rod::cancel(Pond& pond) {
 }
 
 // Back to a clean Idle state (used when entering / leaving the fishing screen).
-// Note: catches_ and escapes_ are NOT reset, so the score is kept
+// Note: catches_ and escapes_ are not reset, so the score is kept
 void Rod::reset() {
     state_ = State::Idle;
     draggingReel_ = false;
@@ -225,7 +225,7 @@ void Rod::update(float dt, Pond& pond) {
     time_ += dt;
     if (resultTimer_ > 0.f) resultTimer_ -= dt;
 
-    // Part 1: how much the rod is bent. Just one fixed number for each state.
+    //how much the rod is bent. Just one fixed number for each state.
     switch (state_) {
     case State::Casting: bend_ = -20.f; break;
     case State::Spinning: bend_ = 14.f; break;
@@ -234,7 +234,7 @@ void Rod::update(float dt, Pond& pond) {
     default: bend_ = 0.f; break;
     }
 
-    // Part 2: the actual game logic for each state 
+    //the actual game logic for each state 
     switch (state_) {
     case State::Idle:
         bobber_ = tip(); // the hook just hangs from the rod tip
@@ -288,7 +288,7 @@ void Rod::update(float dt, Pond& pond) {
 
         // check result
         if (meter_ >= 1.f) {
-            finishFight(true, pond); // caught!
+            finishFight(true, pond); // caught
         }
         else if (meter_ <= 0.f) {
             finishFight(false, pond); // got away
@@ -309,7 +309,7 @@ void Rod::update(float dt, Pond& pond) {
             wanderTimer_ = randomRange(0.7f, 1.8f);
             const float speed = randomRange(40.f, 100.f) * (0.8f + 0.9f * fish_.difficulty);
             float dirSign = randomRange(0.f, 1.f) < 0.5f ? -1.f : 1.f; // left or right at random
-            // 60% of the time it deliberately swims AWAY from your circle (to the side it's already on).
+            // 60% of the time it deliberately swims AWAY from your circle
             if (randomRange(0.f, 1.f) < 0.6f) dirSign = (fishX_ >= zoneX_) ? 1.f : -1.f;
             fishVel_ = speed * dirSign;
         }
