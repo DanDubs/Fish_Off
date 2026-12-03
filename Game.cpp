@@ -11,7 +11,8 @@ namespace {
     const sf::Vector2f kPondRadii(340.f, 185.f); // sets pond size 
     const sf::Vector2f kRodBase(450.f, 590.f); // player rod base
     const sf::Vector2f kRivalBase(145.f, 70.f); // the rival's rod hand, on the north-west bank
-    const float kMatchSeconds = 90.f; //
+    const float kMatchSeconds = 90.f; // timer
+    const sf::FloatRect kBackButton(325.f, 440.f, 250.f, 56.f);
 
 } // namespace
 
@@ -163,7 +164,7 @@ void Game::processEvents() {
                 // Fishing screen: left click = cast / grab reel / reel in, right click = give up
             case Screen::Fishing:
                 if (matchOver_) {
-                    if (event.mouseButton.button == sf::Mouse::Left) leaveFishing(); // click to leave
+                    if (event.mouseButton.button == sf::Mouse::Left && kBackButton.contains(world)) leaveFishing();
                 }
                 else if (event.mouseButton.button == sf::Mouse::Left) {
                     rod_.mousePressed(pond_, world);
@@ -325,7 +326,7 @@ void Game::render() {
         rival_.draw(window_, font);
         pond_.draw(window_);
         drawScenery();
-        rival_.draw(window_, font);S
+        rival_.draw(window_, font);
         pond_.drawOverlay(window_); //fog / cherry tree
         rod_.draw(window_);
         drawHud();
@@ -365,5 +366,20 @@ void Game::drawMatchOver() {
     drawCentred(result, 245.f, 44);
     drawCentred("You earned: " + std::to_string(you) + " coins", 325.f, 24);
     drawCentred("Rival earned: " + std::to_string(rival) + " coins", 360.f, 24);
-    drawCentred("Click to return to the map", 450.f, 20);
+    // The back button. It lights up when the mouse is over it.
+    const bool hover = kBackButton.contains(mouse_);
+    sf::RectangleShape button(sf::Vector2f(kBackButton.width, kBackButton.height));
+    button.setPosition(kBackButton.left, kBackButton.top);
+    button.setFillColor(hover ? sf::Color(255, 195, 70) : sf::Color(240, 170, 40));
+    button.setOutlineColor(sf::Color(120, 80, 10));
+    button.setOutlineThickness(4.f);
+    window_.draw(button);
+
+    // Same text style as the other labels, but dark so it shows on the orange
+    sf::Text label("Back to map", font_, 28);
+    label.setFillColor(sf::Color(60, 35, 5));
+    const sf::FloatRect b = label.getLocalBounds();
+    label.setPosition(std::floor(kBackButton.left + kBackButton.width * 0.5f - b.width * 0.5f - b.left),
+                     std::floor(kBackButton.top + kBackButton.height * 0.5f - b.height * 0.5f - b.top));
+    window_.draw(label);
 }
