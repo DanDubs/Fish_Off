@@ -26,6 +26,7 @@ private:
     void drawScenery(); // dirt path and dock on the fishing screen
     void drawHud(); // text on the fishing screen (score, hints, items)
     void loadFont();
+    void drawMatchOver();
 
     void enterFishing(int locationIndex);
     void leaveFishing();
@@ -47,4 +48,8 @@ private:
     bool hasFont_ = false; // false if no font file was found
     int shownCatches_ = -1; // last values put in the window title (to know when to refresh it)
     int shownEscapes_ = -1;
+    float timeLeft_ = 0.f; // seconds left in the match
+    bool matchOver_ = false; // true once the clock hits zero
+    int startCoins_ = 0; // coins at the start of the match, so we can see what you earned
+    int startRivalCoins_ = 0;
 };

@@ -3,6 +3,7 @@
 
 #include <iostream>
 #include <string>
+#include <cmath>
 
 namespace {
 
@@ -10,6 +11,7 @@ namespace {
     const sf::Vector2f kPondRadii(340.f, 185.f); // sets pond size 
     const sf::Vector2f kRodBase(450.f, 590.f); // player rod base
     const sf::Vector2f kRivalBase(145.f, 70.f); // the rival's rod hand, on the north-west bank
+    const float kMatchSeconds = 90.f; //
 
 } // namespace
 
@@ -64,6 +66,10 @@ void Game::enterFishing(int locationIndex) {
     rod_.reset();
     rival_.reset();
     shownCatches_ = -1; // forces the window title to refresh
+    timeLeft_ = kMatchSeconds;
+    matchOver_ = false;
+    startCoins_ = player_.coins;
+    startRivalCoins_ = rival_.coins();
     screen_ = Screen::Fishing;
 }
 
@@ -156,7 +162,10 @@ void Game::processEvents() {
 
                 // Fishing screen: left click = cast / grab reel / reel in, right click = give up
             case Screen::Fishing:
-                if (event.mouseButton.button == sf::Mouse::Left) {
+                if (matchOver_) {
+                    if (event.mouseButton.button == sf::Mouse::Left) leaveFishing(); // click to leave
+                }
+                else if (event.mouseButton.button == sf::Mouse::Left) {
                     rod_.mousePressed(pond_, world);
                 }
                 else if (event.mouseButton.button == sf::Mouse::Right) {
@@ -193,6 +202,17 @@ void Game::update(float dt) {
         return;
     case Screen::Fishing:
         break; // carry on to the fishing code below
+    }
+
+    // The match clock. Once it's over, everything on the fishing screen freezes.
+    if (matchOver_) return;
+    timeLeft_ -= dt;
+    if (timeLeft_ <= 0.f) {
+        timeLeft_ = 0.f;
+        matchOver_ = true;
+        rod_.reset();   // drop any fight in progress
+        rival_.reset();
+        return;
     }
 
     // A / D (or the arrow keys) give -1, 0 or +1 for the fish-run circle.
@@ -259,6 +279,11 @@ void Game::drawHud() {
     drawText("Rival coins: " + std::to_string(rival_.coins()), 768.f, 70.f, 14);
     drawText(map_.location(location_).name, 768.f, 90.f, 14);
 
+    // Top right: the match clock (m:ss)
+    const int secs = static_cast<int>(std::ceil(timeLeft_));
+    drawText("Time: " + std::to_string(secs / 60) + ":" + (secs % 60 < 10 ? "0" : "") + std::to_string(secs % 60),
+        768.f, 112.f, 18);
+
     // Bottom left: hint
     const std::string hint = rod_.hint();
     if (!hint.empty()) drawText(util::wrapText(hint, 30), 16.f, 544.f, 18);
@@ -300,13 +325,45 @@ void Game::render() {
         rival_.draw(window_, font);
         pond_.draw(window_);
         drawScenery();
-        rival_.draw(window_, font);
-        pond_.drawOverlay(window_);   // <-- new: fog / cherry tree
+        rival_.draw(window_, font);S
+        pond_.drawOverlay(window_); //fog / cherry tree
         rod_.draw(window_);
         drawHud();
+        drawHud(); // text on top of everything
+        if (matchOver_) drawMatchOver();
+        break;
         rod_.draw(window_); // your rod on top of the water
         drawHud(); // text on top of everything
         break;
     }
     window_.display(); // show the finished frame on screen
+}
+
+// Dark overlay with the result. Coins earned THIS match decide the winner.
+void Game::drawMatchOver() {
+    sf::RectangleShape shade(sf::Vector2f(900.f, 650.f));
+    shade.setFillColor(sf::Color(0, 0, 0, 170));
+    window_.draw(shade);
+    if (!hasFont_) return;
+
+    // Draws a line of text centred on the middle of the window.
+    auto drawCentred = [&](const std::string& str, float y, unsigned size) {
+        sf::Text text(str, font_, size);
+        text.setFillColor(sf::Color::White);
+        text.setOutlineColor(sf::Color(0, 0, 0, 220));
+        text.setOutlineThickness(2.f);
+        const sf::FloatRect b = text.getLocalBounds();
+        text.setPosition(std::floor(450.f - b.width * 0.5f - b.left), y);
+        window_.draw(text);
+        };
+
+    const int you = player_.coins - startCoins_;
+    const int rival = rival_.coins() - startRivalCoins_;
+    const std::string result = you > rival ? "You win!" : (you < rival ? "Rival wins!" : "It's a draw!");
+
+    drawCentred("Time's up!", 150.f, 64);
+    drawCentred(result, 245.f, 44);
+    drawCentred("You earned: " + std::to_string(you) + " coins", 325.f, 24);
+    drawCentred("Rival earned: " + std::to_string(rival) + " coins", 360.f, 24);
+    drawCentred("Click to return to the map", 450.f, 20);
 }
