@@ -90,7 +90,6 @@ private:
     float windRate_ = 0.25f; // meter per second while winding
     float stallTimer_ = 0.f; // time until his next distraction
     float stallLeft_ = 0.f; // how long the current distraction lasts
-    float handleAngle_ = 0.f; // reel handle angle (just for the drawing)
     float splashTimer_ = 0.f;
     float skill_ = 0.8f; // 0..1, raise it for a tougher rival
 

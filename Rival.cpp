@@ -44,16 +44,10 @@ sf::Vector2f Rival::rodPoint(float t) const {
     return base_ + dir_ * (kRodLength * t) + perp * (bend_ * t * t);
 }
 
-// Bobber position with its bobbing animation.
+// Bobber position: pushed 4px down while a fish is pulling it under.
 sf::Vector2f Rival::bobberDrawPos() const {
-    switch (state_) {
-    case State::Waiting:
-        return bobber_ + sf::Vector2f(0.f, 2.f * std::sin(time_ * 3.f));
-    case State::Hooked: // the fish is tugging the bobber under
-        return bobber_ + sf::Vector2f(0.f, 3.f + 4.f * std::fabs(std::sin(time_ * 16.f)));
-    default:
-        return bobber_;
-    }
+    if (state_ == State::Hooked) return bobber_ + sf::Vector2f(0.f, 4.f);
+    return bobber_;
 }
 
 // Show a speech bubble for 2.5 seconds.
@@ -74,8 +68,8 @@ void Rival::startCast(Pond& pond) {
     castTarget_ = spot;
     if (randomRange(0.f, 1.f) < 0.12f) {
         // 12% of the time he misjudges and lands beside the ripple (no fish, and the spot stays free).
-        const float a = randomRange(0.f, 2.f * PI);
-        castTarget_ = pond.clampInside(spot + sf::Vector2f(std::cos(a) * 55.f, std::sin(a) * 35.f));
+        const float side = randomRange(0.f, 1.f) < 0.5f ? -1.f : 1.f; // left or right of the ripple
+        castTarget_ = pond.clampInside(spot + sf::Vector2f(side * 55.f, 0.f));
     }
     else {
         // Good cast: claim the spot so the player can't also cast on it.
@@ -144,16 +138,17 @@ void Rival::update(float dt, Pond& pond) {
     //Visuals: the rod turns to follow the line, and bends depending on what's happening
     const sf::Vector2f aim = state_ == State::Idle ? kIdleAim : bobber_;
     const sf::Vector2f want = util::normalised(aim - base_);
-    dir_ = util::normalised(util::lerp(dir_, want, std::min(1.f, dt * 8.f))); // turn smoothly
+    // Point straight at the target. Not while reeling in: the bobber is flying back to the rod tip,
+    // so aiming at it would make the rod chase its own tip round in circles.
+    if (state_ != State::Reeling) dir_ = want;
 
-    float bendTarget = 3.f * std::sin(time_ * 1.1f);
+    // How much the rod is bent: one fixed number for each state.
     switch (state_) {
-    case State::Casting: bendTarget = -30.f * std::sin(PI * std::min(castT_, 1.f)); break;
-    case State::Hooked:  bendTarget = (inRun_ ? 26.f : 16.f) + 5.f * std::sin(time_ * 25.f); break;
-    case State::Reeling: bendTarget = reelHasFish_ ? 24.f + 4.f * std::sin(time_ * 20.f) : 8.f; break;
-    default: break;
+    case State::Casting: bend_ = -20.f; break;
+    case State::Hooked:  bend_ = inRun_ ? 26.f : 16.f; break;
+    case State::Reeling: bend_ = reelHasFish_ ? 24.f : 8.f; break;
+    default:             bend_ = 0.f; break;
     }
-    bend_ += (bendTarget - bend_) * std::min(1.f, dt * 10.f);
 
     //Logic 
     switch (state_) {
@@ -166,8 +161,7 @@ void Rival::update(float dt, Pond& pond) {
     case State::Casting: {
         castT_ += dt / castDuration_;
         const float t = std::min(castT_, 1.f);
-        bobber_ = util::lerp(castStart_, castTarget_, t);
-        bobber_.y -= 110.f * std::sin(PI * t); // arc through the air
+        bobber_ = util::lerp(castStart_, castTarget_, t); // straight line from rod to target
         if (castT_ >= 1.f) {  // landed
             bobber_ = castTarget_;
             pond.addRipple(bobber_, 1.f);
@@ -207,7 +201,6 @@ void Rival::update(float dt, Pond& pond) {
             }
             if (stallLeft_ <= 0.f) { // not distracted: he winds
                 meter_ += windRate_ * (1.f - 0.45f * diff) * dt;
-                handleAngle_ += 7.f * dt; // spin the drawn handle
             }
             meter_ -= (0.03f + 0.07f * diff) * dt; // the fish pulls back all the time
             meter_ = std::min(meter_, 1.f);
@@ -251,8 +244,9 @@ void Rival::update(float dt, Pond& pond) {
     }
 
     case State::Reeling: {
-        // Bobber flies back to his rod tip at 400 px/s, then he goes back to Idle.
-        const sf::Vector2f d = tip() - bobber_;
+        // Bobber flies back to the straight end of his rod at 400 px/s, then he goes back to Idle.
+        const sf::Vector2f rodEnd = base_ + dir_ * kRodLength;
+        const sf::Vector2f d = rodEnd - bobber_;
         const float dist = util::length(d);
         const float step = 400.f * dt;
         if (dist <= step + 10.f) {
@@ -379,7 +373,7 @@ void Rival::drawRod(sf::RenderTarget& target) const {
     if (state_ == State::Hooked) {
         sf::CircleShape knob(2.5f);
         knob.setOrigin(2.5f, 2.5f);
-        knob.setPosition(c + sf::Vector2f(std::cos(handleAngle_), std::sin(handleAngle_)) * 5.f);
+        knob.setPosition(c + sf::Vector2f(5.f, 0.f));
         knob.setFillColor(sf::Color(240, 170, 40));
         target.draw(knob);
     }
@@ -387,27 +381,11 @@ void Rival::drawRod(sf::RenderTarget& target) const {
 
 // The line from his rod tip to his bobber.
 void Rival::drawLine(sf::RenderTarget& target) const {
-    sf::Vector2f end;
-    float sag = 0.f;
-    switch (state_) {
-    case State::Idle:    end = tip() + sf::Vector2f(3.f, 34.f); sag = 0.f; break;
-    case State::Casting: end = bobber_; sag = 6.f; break;
-    case State::Waiting: end = bobberDrawPos(); sag = 16.f; break;
-    case State::Hooked:  end = bobberDrawPos(); sag = 3.f + 12.f * (1.f - meter_); break;
-    case State::Reeling: end = bobber_; sag = 3.f; break;
-    }
+    sf::Vector2f end = bobberDrawPos();
+    if (state_ == State::Idle) end = tip() + sf::Vector2f(3.f, 34.f); // hook hangs below the tip
 
-    const int points = 24;
-    sf::VertexArray line(sf::LineStrip, points + 1);
-    const sf::Vector2f start = tip();
-    for (int i = 0; i <= points; ++i) {
-        const float t = static_cast<float>(i) / points;
-        sf::Vector2f p = util::lerp(start, end, t);
-        p.y += sag * std::sin(PI * t);
-        line[i].position = p;
-        line[i].color = sf::Color(235, 235, 235);
-    }
-    target.draw(line);
+    // One straight line from the rod tip to the bobber.
+    util::drawThickLine(target, tip(), end, 1.5f, sf::Color(235, 235, 235));
 
     if (state_ == State::Idle) { // bare hook
         sf::CircleShape hook(3.f);
@@ -442,10 +420,8 @@ void Rival::drawBobber(sf::RenderTarget& target) const {
 void Rival::drawFish(sf::RenderTarget& target) const {
     if (state_ != State::Reeling || !reelHasFish_) return;
 
-    const sf::Vector2f toTip = tip() - bobber_;
     sf::Transform transform;
-    transform.translate(bobber_);
-    transform.rotate(std::atan2(toTip.y, toTip.x) * 180.f / PI);
+    transform.translate(bobber_); // just hangs there, no turning
     const float s = util::clampf(fish_.size / 45.f, 0.45f, 2.2f);
     transform.scale(s, s);
     const sf::RenderStates states(transform);

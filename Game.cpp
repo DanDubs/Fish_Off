@@ -7,8 +7,8 @@
 namespace {
 
     const sf::Vector2f kPondCentre(450.f, 255.f); // sets pond centre point
-    const sf::Vector2f kPondRadii(340.f, 185.f); // sets pond size (half width, half height)
-    const sf::Vector2f kRodBase(450.f, 590.f); // player rod base (on the dock)
+    const sf::Vector2f kPondRadii(340.f, 185.f); // sets pond size 
+    const sf::Vector2f kRodBase(450.f, 590.f); // player rod base
     const sf::Vector2f kRivalBase(145.f, 70.f); // the rival's rod hand, on the north-west bank
 
 } // namespace
@@ -28,7 +28,7 @@ Game::Game()
         << "  Click PLAY, then pick a spot on the map.\n"
         << "  Move the mouse to aim the rod.\n"
         << "  Ripples with a fish shadow pop up in the pond: click one to cast onto it.\n"
-        << "  Hold the reel (right side) and move the mouse round and round it.\n"
+        << "  Hold the reel (right side) and move the mouse about to wind it in.\n"
         << "  When the fish runs, keep it inside the circle at the top using A and D.\n"
         << "  Right click gives up and reels the line in.\n"
         << "  Spend coins at the Tackle Shop on the map. In the fishing screen press 1 for a beer, 2 for a cigarette.\n"
@@ -57,7 +57,7 @@ void Game::enterFishing(int locationIndex) {
     location_ = locationIndex;
 
     const MapLocation& loc = map_.location(locationIndex); //the location's settings
-    pond_ = Pond(loc.pondCentre, loc.pondRadii); // pond with this location's shape
+    pond_ = Pond(loc.pondCentre, loc.pondRadii, loc.theme); // pond with this location's shape
     grass_ = loc.grass; // this locations background colour
 
 
@@ -298,6 +298,12 @@ void Game::render() {
         pond_.draw(window_); // water first (bottom layer)
         drawScenery(); // path + dock
         rival_.draw(window_, font);
+        pond_.draw(window_);
+        drawScenery();
+        rival_.draw(window_, font);
+        pond_.drawOverlay(window_);   // <-- new: fog / cherry tree
+        rod_.draw(window_);
+        drawHud();
         rod_.draw(window_); // your rod on top of the water
         drawHud(); // text on top of everything
         break;

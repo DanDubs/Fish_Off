@@ -34,20 +34,25 @@ inline Fish randomFish(std::mt19937& rng, float baitLevel = 0.f) {
         { "Giant Carp", sf::Color(235, 120, 40) },
     };
 
-    // t is "how big is this fish" from 0 to 1. Raising a 0..1 number to a power > 1
-    // pushes it towards 0, so small fish are common. Better bait lowers the power,
-    // which makes big fish more likely.
-    const float t = std::pow(u(rng), 1.8f - 0.18f * baitLevel);
-    const int tier = std::min(5, static_cast<int>(t * 6.f));  // which species (0..5)
+    // Roll a number from 0 to 1, then add a little for each bait level. A higher roll means a bigger fish.
+    const float roll = u(rng) + 0.04f * baitLevel; 
 
+    int tier;
+    if (roll < 0.40f) tier = 0; // Minnow (40%)
+    else if (roll < 0.65f) tier = 1; // Perch (25%)
+    else if (roll < 0.82f) tier = 2; // Bream (17%)
+    else if (roll < 0.92f) tier = 3; // Trout (10%)
+    else if (roll < 0.97f) tier = 4;  // Pike (5%)
+    else tier = 5; // Giant Carp (3%)
+
+    // Every stat is just the tier times a number.
     Fish f;
     f.name = species[tier].name;
     f.colour = species[tier].colour;
-    f.size = 12.f + t * 88.f; // 12 .. 100 cm
-    const float s = f.size / 10.f;
-    f.weight = 0.012f * s * s * s * (0.85f + 0.3f * u(rng)); // weight grows with size cubed, +/- a bit of randomness
-    f.value = static_cast<int>((3.f + f.weight * 18.f + f.size * 0.4f) * (0.8f + 0.5f * u(rng)));
-    f.difficulty = std::min(1.f, t * 0.85f + 0.15f * u(rng)); // bigger fish fight harder
+    f.size = 15.f + tier * 15.f;      // 15, 30, 45, 60, 75, 90 cm
+    f.weight = f.size * 0.02f;        // 0.3 kg ... 1.8 kg
+    f.value = 5 + tier * 10;          // 5, 15, 25, 35, 45, 55 coins
+    f.difficulty = tier / 5.f;        // 0.0 (easy) ... 1.0 (hard)
     return f;
 }
 

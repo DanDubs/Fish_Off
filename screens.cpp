@@ -1,5 +1,6 @@
 #include "Screens.hpp"
 #include "Util.hpp"
+#include "pond.hpp"
 
 #include <cmath>
 
@@ -50,10 +51,10 @@ void StartScreen::draw(sf::RenderTarget& target, const sf::Font* font) const {
     sky.setFillColor(sf::Color(135, 200, 235));
     target.draw(sky);
 
-    // Sun that gently floats up and down
+    // Sun
     sf::CircleShape sun(46.f);
     sun.setOrigin(46.f, 46.f);
-    sun.setPosition(760.f, 110.f + 4.f * std::sin(time_ * 0.8f));
+    sun.setPosition(760.f, 110.f);
     sun.setFillColor(sf::Color(255, 235, 140));
     target.draw(sun);
 
@@ -72,27 +73,23 @@ void StartScreen::draw(sf::RenderTarget& target, const sf::Font* font) const {
     sf::ConvexShape water = util::makeEllipse(sf::Vector2f(450.f, 570.f), sf::Vector2f(360.f, 88.f));
     water.setFillColor(sf::Color(70, 150, 185));
     target.draw(water);
-    // Nine bobbing white wave dashes
+    // Nine white wave dashes
     for (int i = 0; i < 9; ++i) {
         const float x = 160.f + static_cast<float>(i) * 72.f;
-        const float y = 540.f + static_cast<float>((i * 29) % 70) + 4.f * std::sin(time_ * 1.5f + static_cast<float>(i));
+        const float y = 540.f + static_cast<float>((i * 29) % 70);
         util::drawThickLine(target, sf::Vector2f(x, y), sf::Vector2f(x + 26.f, y), 2.f,
             sf::Color(255, 255, 255, 90));
     }
 
-    // A fish that keeps jumping out of the pond.
-    const float t = std::fmod(time_ * 0.45f, 1.f);
-    const float fx = 270.f + 360.f * t;
-    const float fy = 545.f - 700.f * t * (1.f - t);
-    const float dy = -700.f * (1.f - 2.f * t);  // slope of the arc, so the fish tilts along its path
-    drawFishShape(target, sf::Vector2f(fx, fy), std::atan2(dy, 360.f) * 180.f / PI, 1.1f);
+    // A fish leaping out of the pond: a fixed picture, tilted 30 degrees upwards.
+    drawFishShape(target, sf::Vector2f(450.f, 480.f), -30.f, 1.1f);
 
     // Title text
     drawText(target, font, "Fish Off", 450.f, 100.f, 76);
     drawText(target, font, "A competitive fishing game", 450.f, 200.f, 24);
 
-    // Play button that pulses slightly bigger and smaller
-    const float pulse = 1.f + 0.03f * std::sin(time_ * 4.f);
+    // Play button (change pulse to 1.05f if you want it a little bigger)
+    const float pulse = 1.f;
     const float bw = kPlayButton.width * pulse;
     const float bh = kPlayButton.height * pulse;
     sf::RectangleShape button(sf::Vector2f(bw, bh));
@@ -125,12 +122,26 @@ void StartScreen::draw(sf::RenderTarget& target, const sf::Font* font) const {
 // The list of places. The last one is the shop (true). 
 MapScreen::MapScreen() {
     locations_ = {
-        { "Old Quarry", sf::Vector2f(170.f, 190.f), false, sf::Vector2f(450.f, 255.f), sf::Vector2f(280.f, 140.f), sf::Color(120, 125, 110) },
-        { "Willow Creek", sf::Vector2f(410.f, 250.f) },
-        { "Rocky Cove", sf::Vector2f(700.f, 180.f), false, sf::Vector2f(450.f, 255.f), sf::Vector2f(360.f, 120.f), sf::Color(190,175,120) },
-        { "Lily Pond", sf::Vector2f(230.f, 440.f) },
-        { "Misty Lake", sf::Vector2f(640.f, 420.f) },
-        { "Tackle Shop", sf::Vector2f(440.f, 525.f), true },
+        // Quarry: no lily pads
+        { "Old Quarry", sf::Vector2f(170.f, 190.f), false, sf::Vector2f(450.f, 255.f), sf::Vector2f(280.f, 140.f),
+          sf::Color(120, 125, 110), PondTheme::None },
+
+          // Willow Creek becomes the cherry blossom pond
+          { "Cherry Blossom Pond", sf::Vector2f(410.f, 250.f), false, sf::Vector2f(450.f, 255.f), sf::Vector2f(340.f, 185.f),
+            sf::Color(140, 170, 105), PondTheme::Blossoms },
+
+            // Rocky Cove: rocks
+            { "Rocky Cove", sf::Vector2f(700.f, 180.f), false, sf::Vector2f(450.f, 255.f), sf::Vector2f(360.f, 120.f),
+              sf::Color(190,175,120), PondTheme::Rocks },
+
+              // Lily Pond: unchanged (default theme is Lilies)
+              { "Lily Pond", sf::Vector2f(230.f, 440.f) },
+
+              // Misty Lake: sticks + fog, with a greyer bank
+              { "Misty Lake", sf::Vector2f(640.f, 420.f), false, sf::Vector2f(450.f, 255.f), sf::Vector2f(340.f, 185.f),
+                sf::Color(115, 135, 125), PondTheme::Sticks },
+
+              { "Tackle Shop", sf::Vector2f(440.f, 525.f), true },
     };
 }
 
@@ -258,8 +269,8 @@ void MapScreen::draw(sf::RenderTarget& target, const sf::Font* font) const {
             continue;  // skip the red-pin drawing below
         }
 
-        // Fishing locations: a red pin that grows and wobbles when hovered
-        const float r = hovered ? 15.f + 2.f * std::sin(time_ * 8.f) : 11.f;
+        // Fishing locations: a red pin that grows when hovered
+        const float r = hovered ? 15.f : 11.f;
 
         sf::CircleShape pin(r);
         pin.setOrigin(r, r);

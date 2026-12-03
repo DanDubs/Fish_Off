@@ -7,8 +7,8 @@
 using util::PI;
 
 // Constructor: just stores the centre and size, and seeds the random generator.
-Pond::Pond(sf::Vector2f centre, sf::Vector2f radii)
-    : centre_(centre), radii_(radii), rng_(std::random_device{}()) {}
+Pond::Pond(sf::Vector2f centre, sf::Vector2f radii, PondTheme theme)
+    : centre_(centre), radii_(radii),theme_(theme), rng_(std::random_device{}()) {}
 
 float Pond::randomRange(float lo, float hi) {
     std::uniform_real_distribution<float> dist(lo, hi);
@@ -45,11 +45,9 @@ void Pond::update(float dt) {
 // Tries up to 8 random positions and uses the first one that isn't too close to another spot.
 void Pond::spawnSpot() {
     for (int attempt = 0; attempt < 8; ++attempt) {
-        // Pick a random angle and distance from the centre.
-        const float a = randomRange(0.f, 2.f * PI);
-        const float r = 0.78f * std::sqrt(randomRange(0.f, 1.f)); // sqrt = spread evenly over the area (not bunched in the middle)
-        const sf::Vector2f p(centre_.x + std::cos(a) * radii_.x * r,
-            centre_.y + std::sin(a) * radii_.y * r);
+        // Pick a random spot in the middle part of the pond (up to 60% of the way to each edge).
+        const sf::Vector2f p(centre_.x + randomRange(-0.6f, 0.6f) * radii_.x,
+            centre_.y + randomRange(-0.6f, 0.6f) * radii_.y);
 
         // Reject this position if it's within 80px of an existing spot.
         // (y is multiplied by 1.8 because the pond is drawn squashed vertically.)
@@ -144,39 +142,26 @@ void Pond::drawSpots(sf::RenderTarget& target) const {
         if (!s.claimed) fade *= std::min((s.life - s.age) / 1.f, 1.f);
         if (fade <= 0.f) continue;
 
-        // The fish shadow swims in a tiny oval loop. sin/cos of time gives a smooth circle.
-        const float wob = time_ * 2.f + s.phase * 6.28f;
-        const sf::Vector2f offset(std::cos(wob) * 7.f, std::sin(wob) * 3.f);
-        const sf::Vector2f vel(-std::sin(wob) * 7.f, std::cos(wob) * 3.f);  // direction it's swimming
-        sf::Transform transform; // a transform = "move + rotate" applied to shapes we draw
-        transform.translate(s.pos + offset);
-        transform.rotate(std::atan2(vel.y, vel.x) * 180.f / PI); // face the swim direction
-        const sf::RenderStates states(transform);
-
+        // The fish shadow just sits under the spot (no swimming animation).
         const sf::Uint8 shadowAlpha = static_cast<sf::Uint8>(120.f * fade);
-        sf::ConvexShape body = util::makeEllipse(sf::Vector2f(0.f, 0.f), sf::Vector2f(11.f, 5.f), 16);
+        sf::ConvexShape body = util::makeEllipse(s.pos, sf::Vector2f(11.f, 5.f), 16);
         body.setFillColor(sf::Color(15, 45, 80, shadowAlpha));
-        target.draw(body, states);
+        target.draw(body);
 
+        // The tail is a triangle to the left of the body.
         sf::ConvexShape tail(3);
-        tail.setPoint(0, sf::Vector2f(-9.f, 0.f));
-        tail.setPoint(1, sf::Vector2f(-18.f, -5.f));
-        tail.setPoint(2, sf::Vector2f(-18.f, 5.f));
+        tail.setPoint(0, s.pos + sf::Vector2f(-9.f, 0.f));
+        tail.setPoint(1, s.pos + sf::Vector2f(-18.f, -5.f));
+        tail.setPoint(2, s.pos + sf::Vector2f(-18.f, 5.f));
         tail.setFillColor(sf::Color(15, 45, 80, shadowAlpha));
-        target.draw(tail, states);
+        target.draw(tail);
 
-        // Three pulsing white rings. These are what the player clicks on.
-        // fmod(x, 1) keeps only the fractional part, so t loops 0 -> 1 forever.
-        for (int k = 0; k < 3; ++k) {
-            const float t = std::fmod(time_ * 0.8f + static_cast<float>(k) / 3.f + s.phase, 1.f);
-            const float rad = 5.f + 20.f * t; // ring grows as t goes 0 -> 1
-            sf::ConvexShape ring = util::makeEllipse(s.pos, sf::Vector2f(rad, rad * 0.55f), 28);
-            ring.setFillColor(sf::Color::Transparent);
-            ring.setOutlineThickness(2.f);
-            ring.setOutlineColor(sf::Color(255, 255, 255,
-                static_cast<sf::Uint8>(210.f * (1.f - t) * fade))); // fades as it grows
-            target.draw(ring);
-        }
+        // One white ring around the shadow. This is what the player clicks on.
+        sf::ConvexShape ring = util::makeEllipse(s.pos, sf::Vector2f(24.f, 13.f), 28);
+        ring.setFillColor(sf::Color::Transparent);
+        ring.setOutlineThickness(2.f);
+        ring.setOutlineColor(sf::Color(255, 255, 255, static_cast<sf::Uint8>(210.f * fade)));
+        target.draw(ring);
     }
 }
 
@@ -194,31 +179,16 @@ void Pond::draw(sf::RenderTarget& target) const {
     deep.setFillColor(sf::Color(40, 110, 160));
     target.draw(deep);
 
-    // 24 faint white dashes that drift and twinkle so the water looks alive.
+    // 24 faint white dashes scattered over the water. (i * 37) % 100 and (i * 53) % 100 are just
+    // a quick way to get 24 different-looking numbers from 0 to 99 that never change.
     for (int i = 0; i < 24; ++i) {
-        const float a = static_cast<float>(i) * 2.4f;
-        const float r = 0.25f + 0.6f * static_cast<float>((i * 37) % 100) / 100.f; // pseudo-random but fixed per i
-        const float drift = std::sin(time_ * 0.6f + static_cast<float>(i)) * 7.f;
-        const sf::Vector2f p(centre_.x + std::cos(a) * radii_.x * r + drift,
-            centre_.y + std::sin(a) * radii_.y * r);
-        const float alpha = 45.f + 35.f * std::sin(time_ * 1.2f + static_cast<float>(i) * 1.7f);
-        util::drawThickLine(target, p, p + sf::Vector2f(18.f, 0.f), 2.f,
-            sf::Color(255, 255, 255, static_cast<sf::Uint8>(alpha)));
+        const float fx = (static_cast<float>((i * 37) % 100) - 50.f) / 50.f; // -1 .. +1
+        const float fy = (static_cast<float>((i * 53) % 100) - 50.f) / 50.f; // -1 .. +1
+        const sf::Vector2f p(centre_.x + fx * radii_.x * 0.6f, centre_.y + fy * radii_.y * 0.6f);
+        util::drawThickLine(target, p, p + sf::Vector2f(18.f, 0.f), 2.f, sf::Color(255, 255, 255, 60));
     }
 
-    // 5 lily pads at fixed angles/distances (as a fraction of the pond) that bob gently.
-    const float padA[] = { 0.6f, 2.2f, 3.9f, 5.1f, 1.4f }; // angles
-    const float padR[] = { 0.62f, 0.55f, 0.7f, 0.45f, 0.78f }; // distances from centre
-    for (int i = 0; i < 5; ++i) {
-        const sf::Vector2f p(centre_.x + std::cos(padA[i]) * radii_.x * padR[i],
-            centre_.y + std::sin(padA[i]) * radii_.y * padR[i] +
-            std::sin(time_ * 0.8f + static_cast<float>(i)) * 1.5f);
-        sf::ConvexShape pad = util::makeEllipse(p, sf::Vector2f(15.f, 9.f), 20);
-        pad.setFillColor(sf::Color(60, 140, 70));
-        pad.setOutlineColor(sf::Color(40, 105, 55));
-        pad.setOutlineThickness(1.5f);
-        target.draw(pad);
-    }
+    drawDecor(target); //create the sticks, lilies, rocks and petals
 
     drawSpots(target); // fish spots go on top of the water and pads
 
@@ -236,5 +206,134 @@ void Pond::draw(sf::RenderTarget& target) const {
             ellipse.setOutlineColor(sf::Color(255, 255, 255, static_cast<sf::Uint8>(alpha)));
             target.draw(ellipse);
         }
+    }
+}
+
+void Pond::drawDecor(sf::RenderTarget& target) const {
+    switch (theme_) {
+
+    case PondTheme::None:
+        break; // quarry: bare water
+
+    case PondTheme::lilies: { // draw lilies
+        const float padX[] = { 0.45f, -0.45f, -0.3f, 0.25f, 0.1f };
+        const float padY[] = { 0.4f, 0.3f, -0.45f, -0.55f, 0.2f };
+        for (int i = 0; i < 5; ++i) {
+            const sf::Vector2f p(centre_.x + padX[i] * radii_.x, centre_.y + padY[i] * radii_.y);
+            sf::ConvexShape pad = util::makeEllipse(p, sf::Vector2f(15.f, 9.f), 20);
+            pad.setFillColor(sf::Color(60, 140, 70));
+            pad.setOutlineColor(sf::Color(40, 105, 55));
+            pad.setOutlineThickness(1.5f);
+            target.draw(pad);
+        }
+        break;
+    }
+
+    case PondTheme::Sticks: { // Misty Lake: floating branches, each with a little twig
+        const float fx[] = { 0.45f, -0.5f, -0.2f, 0.3f, 0.0f, -0.35f, 0.55f, 0.15f };
+        const float fy[] = { 0.4f, 0.3f, -0.45f, -0.5f, 0.15f, -0.1f, -0.15f, 0.55f };
+        const float ang[] = { 20.f, -35.f, 70.f, -10.f, 100.f, 45.f, -60.f, 5.f };
+        const float len[] = { 40.f, 34.f, 46.f, 30.f, 38.f, 44.f, 32.f, 36.f };
+        for (int i = 0; i < 8; ++i) {
+            const sf::Vector2f p(centre_.x + fx[i] * radii_.x, centre_.y + fy[i] * radii_.y);
+            const float a = ang[i] * PI / 180.f;
+            const sf::Vector2f d(std::cos(a) * len[i] * 0.5f, std::sin(a) * len[i] * 0.5f * 0.55f); // squashed like the pond
+            util::drawThickLine(target, p - d, p + d, 4.f, sf::Color(95, 68, 40));
+            const float b = a + 0.8f;
+            util::drawThickLine(target, p + d * 0.3f,
+                p + d * 0.3f + sf::Vector2f(std::cos(b) * 10.f, std::sin(b) * 6.f), 2.f, sf::Color(95, 68, 40));
+        }
+        break;
+    }
+
+    case PondTheme::Rocks: { // Rocky Cove
+        const float fx[] = { 0.45f, -0.5f, -0.25f, 0.3f, 0.05f, -0.1f, 0.6f };
+        const float fy[] = { 0.4f, 0.25f, -0.5f, -0.45f, 0.2f, -0.1f, -0.1f };
+        for (int i = 0; i < 7; ++i) {
+            const sf::Vector2f p(centre_.x + fx[i] * radii_.x, centre_.y + fy[i] * radii_.y);
+            const float w = 14.f + static_cast<float>((i * 5) % 9);
+            sf::ConvexShape rock = util::makeEllipse(p, sf::Vector2f(w, w * 0.6f), 14);
+            rock.setFillColor(sf::Color(115, 115, 120));
+            rock.setOutlineColor(sf::Color(70, 70, 75));
+            rock.setOutlineThickness(1.5f);
+            target.draw(rock);
+            sf::ConvexShape shine = util::makeEllipse(p + sf::Vector2f(-w * 0.2f, -w * 0.15f),
+                sf::Vector2f(w * 0.45f, w * 0.25f), 10);
+            shine.setFillColor(sf::Color(160, 160, 165));
+            target.draw(shine);
+        }
+        break;
+    }
+
+    case PondTheme::Blossoms: { // Cherry pond: scattered petals instead of pads
+        for (int i = 0; i < 45; ++i) {
+            const float fx = (static_cast<float>((i * 37) % 100) - 50.f) / 50.f;
+            const float fy = (static_cast<float>((i * 53) % 100) - 50.f) / 50.f;
+            const sf::Vector2f p(centre_.x + fx * radii_.x * 0.65f, centre_.y + fy * radii_.y * 0.65f);
+            sf::ConvexShape petal = util::makeEllipse(p, sf::Vector2f(4.f + (i % 3), 2.5f), 8);
+            petal.setFillColor(i % 2 ? sf::Color(255, 200, 218, 230) : sf::Color(248, 165, 192, 230));
+            target.draw(petal);
+        }
+        break;
+    }
+    }
+}
+
+// Drawn after the water, scenery and rival, so it sits over the top of the pond.
+void Pond::drawOverlay(sf::RenderTarget& target) const {
+    if (theme_ == PondTheme::Sticks) drawFog(target);
+    if (theme_ == PondTheme::Blossoms) drawCherryTree(target);
+}
+
+// Soft grey-white patches that slowly drift. Low alpha so fish ripples stay visible.
+void Pond::drawFog(sf::RenderTarget& target) const {
+    sf::ConvexShape haze = util::makeEllipse(centre_, radii_ * 1.1f, 48);
+    haze.setFillColor(sf::Color(225, 232, 238, 45));
+    target.draw(haze);
+
+    for (int i = 0; i < 14; ++i) {
+        const float x = centre_.x + std::sin(time_ * 0.15f + static_cast<float>(i) * 1.9f) * radii_.x * 0.95f;
+        const float y = centre_.y + std::sin(time_ * 0.10f + static_cast<float>(i) * 2.3f) * radii_.y * 0.85f;
+        sf::ConvexShape puff = util::makeEllipse(sf::Vector2f(x, y),
+            sf::Vector2f(120.f + static_cast<float>(i % 3) * 35.f, 40.f + static_cast<float>(i % 4) * 10.f), 24);
+        puff.setFillColor(sf::Color(235, 240, 245, 38));
+        target.draw(puff);
+    }
+}
+
+// A leaning trunk on the right bank with a pink canopy hanging over the water, plus falling petals.
+void Pond::drawCherryTree(sf::RenderTarget& target) const {
+    // Trunk: a curve from the bank (850,260) up and over the water to (740,60)
+    const sf::Vector2f p0(850.f, 260.f), p1(830.f, 140.f), p2(740.f, 60.f);
+    sf::Vector2f prev = p0;
+    for (int i = 1; i <= 12; ++i) {
+        const float t = static_cast<float>(i) / 12.f;
+        const sf::Vector2f q = p0 * ((1 - t) * (1 - t)) + p1 * (2 * (1 - t) * t) + p2 * (t * t);
+        util::drawThickLine(target, prev, q, util::lerp(24.f, 12.f, t), sf::Color(85, 60, 50));
+        prev = q;
+    }
+
+    // Canopy: overlapping translucent blobs (x, y, radius)
+    const float c[][3] = { { 720,60,70 },{ 640,50,60 },{ 780,100,55 },{ 690,115,50 },{ 570,45,45 },{ 820,150,40 } };
+    for (const auto& b : c) {
+        sf::CircleShape blob(b[2]);
+        blob.setOrigin(b[2], b[2]);
+        blob.setPosition(b[0], b[1]);
+        blob.setFillColor(sf::Color(245, 175, 200, 170));
+        target.draw(blob);
+        sf::CircleShape light(b[2] * 0.55f);
+        light.setOrigin(b[2] * 0.55f, b[2] * 0.55f);
+        light.setPosition(b[0] - b[2] * 0.2f, b[1] - b[2] * 0.2f);
+        light.setFillColor(sf::Color(255, 210, 225, 140));
+        target.draw(light);
+    }
+
+    // Petals drifting down from the canopy
+    for (int i = 0; i < 12; ++i) {
+        const float x = 560.f + static_cast<float>((i * 53) % 260) + std::sin(time_ + static_cast<float>(i)) * 12.f;
+        const float y = 90.f + std::fmod(time_ * 22.f + static_cast<float>(i) * 37.f, 300.f);
+        sf::ConvexShape petal = util::makeEllipse(sf::Vector2f(x, y), sf::Vector2f(4.f, 2.5f), 8);
+        petal.setFillColor(sf::Color(255, 205, 222, 220));
+        target.draw(petal);
     }
 }

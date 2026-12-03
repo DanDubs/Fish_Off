@@ -7,6 +7,7 @@
 
 namespace util {
 
+    // Used when degrees are concerned
     constexpr float PI = 3.14159265358979f;
 
     // Length of a vector (Pythagoras): how far is this point from (0,0)?
@@ -30,7 +31,7 @@ namespace util {
     // Keeps a number between lo and hi.
     inline float clampf(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
-    //draw a long thin rectangle and rotate it.
+    //draw a long thin rectangle and rotate it.as SFML does not have an option for a thick line
     inline void drawThickLine(sf::RenderTarget& target, sf::Vector2f p0, sf::Vector2f p1,
         float thickness, sf::Color colour) {
         const sf::Vector2f d = p1 - p0;
@@ -38,7 +39,7 @@ namespace util {
         sf::RectangleShape rect(sf::Vector2f(len + 0.5f, thickness));
         rect.setOrigin(0.f, thickness * 0.5f); // pivot on the left-middle so it rotates around p0
         rect.setPosition(p0);
-        rect.setRotation(std::atan2(d.y, d.x) * 180.f / PI); // atan2 gives radians, SFML wants degrees
+        rect.setRotation(std::atan2(d.y, d.x) * 180.f / PI); // atan2 gives radians, SFML wants degrees hence *180/PI
         rect.setFillColor(colour);
         target.draw(rect);
     }
@@ -54,7 +55,7 @@ namespace util {
         return shape;
     }
 
-    // Breaks text onto several lines (adds '\n')
+    // Breaks text onto several lines
     inline std::string wrapText(const std::string& text, std::size_t width) {
         std::istringstream words(text); // lets us read the text one word at a time
         std::string word;

@@ -10,9 +10,12 @@
    random. Cast onto one to hook the fish underneath. Both the player (owner 0) and
    the rival (owner 1) can claim spots, so you compete for the same fish.
 */
+
+enum class PondTheme {lilies, None, Sticks, Blossoms, Rocks };
+
 class Pond {
 public:
-    Pond(sf::Vector2f centre, sf::Vector2f radii);
+    Pond(sf::Vector2f centre, sf::Vector2f radii, PondTheme theme = PondTheme::lilies);
 
     void update(float dt); // runs every frame; dt = seconds since last frame
     void draw(sf::RenderTarget& target) const; // draws the pond (const = doesn't change the pond)
@@ -36,13 +39,22 @@ public:
     // Picks a random free, clearly visible fish spot (used by the rival). False if there is none.
     bool pickFreeSpot(sf::Vector2f& out);
 
+    void drawOverlay(sf::RenderTarget& target) const; //fog / cherry tree, drawn above the water
+
 private:
+
+    void drawDecor(sf::RenderTarget& target) const; //lily pads, sticks, rocks, petals
+    void drawFog(sf::RenderTarget& target) const;
+    void drawCherryTree(sf::RenderTarget& target) const;
+
+
     // An expanding ring on the water surface.
     struct Ripple {
         sf::Vector2f pos;
         float age; // seconds since it appeared
         float maxAge; // when age reaches this, the ripple is deleted
         float maxRadius; // how big it grows
+
     };
 
     // A place where a fish is waiting to be cast to.
@@ -61,6 +73,7 @@ private:
 
     sf::Vector2f centre_; // middle of the pond (the trailing _ means "member variable")
     sf::Vector2f radii_; // half-width and half-height of the ellipse
+    PondTheme theme_;
     float time_ = 0.f; // total time the pond has been alive, drives the animations
     std::vector<Ripple> ripples_;
     std::vector<Spot> spots_;

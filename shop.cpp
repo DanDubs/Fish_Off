@@ -340,8 +340,8 @@ void ShopScreen::draw(sf::RenderTarget& target, const sf::Font* font, const Play
 
     // shopkeeper
     const float cx = kKeeperX;
-    // While hopTimer_ is running, dy follows a sine arc up to -12px and back down.
-    const float dy = hopTimer_ > 0.f ? -12.f * std::sin((1.f - hopTimer_ / 0.45f) * PI) : 0.f;
+    // While hopTimer_ is running (after a sale), the shopkeeper is drawn 10px higher.
+    const float dy = hopTimer_ > 0.f ? -10.f : 0.f;
 
     sf::ConvexShape torso(4); // green shirt
     torso.setPoint(0, sf::Vector2f(cx - 46.f, 456.f + dy));
@@ -354,23 +354,21 @@ void ShopScreen::draw(sf::RenderTarget& target, const sf::Font* font, const Play
     target.draw(torso);
     drawRect(target, cx - 26.f, 404.f + dy, 52.f, 52.f, sf::Color(235, 230, 215), sf::Color(170, 160, 140), 2.f); // apron
 
-    // Arms: one resting, one waving (the hand moves up and down with sin(time))
+    // Arms: one resting, one raised in a wave
     util::drawThickLine(target, sf::Vector2f(cx - 38.f, 404.f + dy), sf::Vector2f(cx - 52.f, 450.f + dy), 12.f,
         sf::Color(70, 120, 90));
     const sf::Vector2f shoulder(cx + 38.f, 404.f + dy);
-    const sf::Vector2f hand(cx + 66.f, 378.f + dy + 8.f * std::sin(time_ * 6.f));
+    const sf::Vector2f hand(cx + 66.f, 378.f + dy);
     util::drawThickLine(target, shoulder, hand, 12.f, sf::Color(70, 120, 90));
     drawDisc(target, hand, 7.f, sf::Color(240, 200, 160), sf::Color(150, 110, 80), 1.f);
 
     // Head, nose
     drawDisc(target, sf::Vector2f(cx, 362.f + dy), 30.f, sf::Color(240, 200, 160), sf::Color(150, 110, 80), 2.f);
     drawDisc(target, sf::Vector2f(cx, 369.f + dy), 4.f, sf::Color(225, 170, 130));
-    // Eyes: he blinks for the last 0.15s of every 4 seconds. side = -1 (left eye) then +1 (right eye).
-    const bool blink = std::fmod(time_, 4.f) > 3.85f;
+    // Eyes: side = -1 (left eye) then +1 (right eye).
     for (int side = -1; side <= 1; side += 2) {
         const sf::Vector2f eye(cx + static_cast<float>(side) * 11.f, 360.f + dy);
-        if (blink) drawRect(target, eye.x - 4.f, eye.y, 8.f, 2.f, sf::Color::Black); // closed = flat line
-        else drawDisc(target, eye, 3.f, sf::Color::Black);
+        drawDisc(target, eye, 3.f, sf::Color::Black);
     }
     sf::ConvexShape moustache = util::makeEllipse(sf::Vector2f(cx, 378.f + dy), sf::Vector2f(17.f, 5.f), 20);
     moustache.setFillColor(sf::Color(110, 90, 70));
